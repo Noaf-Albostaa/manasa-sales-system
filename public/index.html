@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- صورة نواف مضمّنة من موقعه manasadigital.com/assets/nawaf-portrait.webp (نسخة مضغوطة) -->
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام مبيعات Manasa Digital — نواف البوسطة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Almarai:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Almarai,Tahoma,sans-serif;background:#fff;color:#141414}
+header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #E8DADE;position:sticky;top:0;background:#fff;z-index:2}
+header img{width:52px;height:52px;object-fit:cover;border-radius:14px}
+h1{font-family:Cairo,sans-serif;font-size:20px;margin:0}.sub{color:#5C5053;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}button{font-family:inherit;cursor:pointer;border-radius:12px;border:1px solid #E8DADE;background:#fff;padding:10px 14px;font-weight:700}
+button.primary{background:#E31E24;color:#fff;border-color:#E31E24}
+#chat{display:flex;flex-direction:column;gap:8px;min-height:46vh}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;line-height:1.7;white-space:pre-wrap}
+.me{align-self:flex-start;background:#FFF0F2;border:1px solid #E8DADE}
+.bot{align-self:flex-end;background:#141414;color:#fff}
+.row{display:flex;gap:8px;margin-top:12px}.row input,.row textarea{flex:1;padding:12px;border:1px solid #E8DADE;border-radius:12px;font-family:inherit}
+.slot{display:block;width:100%;text-align:right;margin:6px 0}
+.card{border:1px solid #E8DADE;border-radius:16px;padding:14px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #eee;padding:7px;text-align:right;vertical-align:top}
+.hidden{display:none}.badge{background:#FFF0F2;color:#B51823;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+</style></head><body>
+<header><img src="/nawaf.jpg" alt="نواف البوسطة"><div><h1>نظام مبيعات Manasa Digital</h1><div class="sub">نواف البوسطة — بيرد، بيأهل، بيحجز، وبيتابع</div></div></header>
+<main>
+<div class="tabs"><button class="primary" onclick="show('client')">محادثة الزبون</button><button onclick="show('admin')">لوحة نواف</button></div>
+
+<section id="client">
+<div id="chat"><div class="msg bot">أهلاً فيك. اكتب اسمك واسم شركتك ونبدأ التأهيل، وبآخرها بتحجز استشارة تعريفية مجانية وبيوصلك عرضك.</div></div>
+<div id="slots"></div>
+<div class="row"><input id="text" placeholder="اكتب رسالتك…" onkeydown="if(event.key==='Enter')send()"><button class="primary" onclick="send()">إرسال</button></div>
+<p class="sub">هذه محادثة حقيقية مع النظام: كل خطوة تتسجل، والحجز يمنع التعارض، والمتابعات تُجدول فعلياً.</p>
+</section>
+
+<section id="admin" class="hidden">
+<div class="row"><input id="pw" type="password" placeholder="كلمة مرور اللوحة"><button class="primary" onclick="login()">دخول</button></div>
+<div id="dash"></div>
+<div class="card"><h3>استيراد زبائن قدامى CSV</h3>
+<p class="sub">الأعمدة: name,phone,interest,consent — ولا يُقبل ولا يُرسل لأي واحد بلا موافقة (yes/نعم).</p>
+<textarea id="csv" rows="4" style="width:100%" placeholder="name,phone,interest,consent"></textarea>
+<button onclick="importCsv()">استيراد</button> <span id="imp"></span></div>
+</section>
+</main>
+<script>
+let leadId=localStorage.getItem('leadId')||'';
+const chat=document.getElementById('chat');
+function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;chat.appendChild(d);d.scrollIntoView({behavior:'smooth'});}
+async function send(preset,display){
+ const inp=document.getElementById('text');const text=preset||inp.value.trim();if(!text)return;
+ add(display||text,'me');inp.value='';
+ const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({leadId,text})});
+ const j=await r.json();leadId=j.leadId;localStorage.setItem('leadId',leadId);
+ (j.replies||[j.error]).forEach(t=>add(t,'bot'));
+ const box=document.getElementById('slots');box.innerHTML='';
+ (j.slots||[]).forEach((s,i)=>{const b=document.createElement('button');b.className='slot';b.textContent=(i+1)+'. '+s.label;b.onclick=()=>{box.innerHTML='';send(s.slot,s.label);};box.appendChild(b);});
+ if(j.offerUrl){const a=document.createElement('a');a.href=j.offerUrl;a.target='_blank';a.textContent='افتح عرضك الجاهز للطباعة / PDF';a.className='msg bot';chat.appendChild(a);}
+}
+function show(id){document.getElementById('client').classList.toggle('hidden',id!=='client');document.getElementById('admin').classList.toggle('hidden',id!=='admin');}
+async function login(){
+ const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
+ if(!r.ok){alert('كلمة مرور غير صحيحة');return;}loadDash();
+}
+async function loadDash(){
+ const j=await (await fetch('/api/admin/state')).json();
+ const rep=j.report;
+ document.getElementById('dash').innerHTML=
+ `<div class="card"><h3>تقرير الصبح — من بياناتك الفعلية</h3>
+ <p>عملاء: <b>${rep.totalLeads}</b> | محجوزون: <b>${rep.booked}</b> | جدد أمس: <b>${rep.newLeadsYesterday}</b> | متابعات مستحقة: <b>${rep.followupsDue}</b> | لم يكملوا: <b>${rep.unanswered}</b></p>
+ <p>حجوزات اليوم: ${rep.bookingsToday.join('، ')||'لا شيء'}</p><ul>${rep.topTasks.map(t=>'<li>'+t+'</li>').join('')}</ul>
+ <p class="sub">واتساب الرسمي: ${j.whatsappConfigured?'مربوط':'غير مربوط بعد — المتابعات جاهزة للإرسال اليدوي'}</p></div>
+ <div class="card"><h3>العملاء والحجوزات</h3><table><tr><th>العميل</th><th>القطاع/الهدف</th><th>الحالة</th><th>الهاتف</th></tr>
+ ${j.leads.map(l=>`<tr><td>${l.answers.name||'—'}</td><td>${l.answers.sector||''} / ${l.answers.goal||''}</td><td><span class="badge">${l.status} · ${l.step}</span></td><td dir="ltr">${l.phone||''}</td></tr>`).join('')}</table></div>
+ <div class="card"><h3>المتابعات المجدولة</h3><table><tr><th>بعد</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr>
+ ${j.followups.map(f=>{const l=j.leads.find(x=>x.id===f.leadId);const wa=l&&l.phone?`https://wa.me/${l.phone.replace(/\D/g,'')}?text=${encodeURIComponent(f.text)}`:'#';
+ return `<tr><td>${f.days} يوم</td><td>${new Date(f.dueAt).toLocaleString('ar-SY')}</td><td>${f.status}</td>
+ <td><a target="_blank" href="${wa}">أرسل واتساب يدوياً</a> · <button onclick="markSent('${f.id}')">تم الإرسال</button></td></tr>`}).join('')}</table></div>
+ <div class="card"><h3>آخر المحادثات</h3>${j.messages.slice(-30).map(m=>`<p><b>${m.dir==='in'?'زبون':'النظام'}:</b> ${m.text}</p>`).join('')}</div>`;
+}
+async function markSent(id){await fetch('/api/admin/followup/sent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});loadDash();}
+async function importCsv(){
+ const r=await fetch('/api/admin/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv:document.getElementById('csv').value})});
+ const j=await r.json();document.getElementById('imp').textContent=JSON.stringify(j);loadDash();
+}
+</script></body></html>
