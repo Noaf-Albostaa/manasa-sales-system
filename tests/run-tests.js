@@ -61,6 +61,15 @@ const graph = http.createServer((req, res) => {
   const unauth = await fetch(base + '/api/admin/state');
   ok('اللوحة محمية', unauth.status === 401);
 
+  // مراحل CRM: نقل بطاقة وحفظ خادمي، ورفض مرحلة غير صالحة
+  const bookedLead = st.leads.find(l => l.status === 'booked');
+  ok('مرحلة العميل المحجوز مشتقة صح', bookedLead.stage === 'booked');
+  const moved = await post('/api/admin/lead/stage', { id: bookedLead.id, stage: 'followup' }, admin);
+  st = await (await fetch(base + '/api/admin/state', { headers: admin })).json();
+  ok('نقل مرحلة CRM محفوظ خادمياً', moved.json.ok && st.leads.find(l => l.id === bookedLead.id).stage === 'followup');
+  const badStage = await post('/api/admin/lead/stage', { id: bookedLead.id, stage: 'nope' }, admin);
+  ok('مرحلة غير صالحة مرفوضة', badStage.status === 400);
+
   // استيراد CSV ورفض بلا موافقة
   const imp = await post('/api/admin/import', { csv: 'name,phone,interest,consent\nأحمد,+963900000003,حجز,yes\nبدون موافقة,+963900000004,حجز,no' }, admin);
   ok('استيراد بموافقة ورفض بلا موافقة', imp.json.added === 1 && imp.json.rejected === 1);

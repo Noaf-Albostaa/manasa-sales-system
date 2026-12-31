@@ -33,6 +33,16 @@ function save() {
   fs.renameSync(tmp, DATA_FILE);
 }
 const id = p => p + '_' + (db.seq++);
+/* مراحل CRM اليدوية في اللوحة — منفصلة عن حالة الحجز الفعلية حتى لا تُزوَّر */
+const STAGES = ['new', 'qualified', 'booked', 'followup'];
+function stageOf(lead) {
+  if (STAGES.includes(lead.stage)) return lead.stage;
+  if (db.followups.some(f => f.leadId === lead.id && ['scheduled', 'ready_manual'].includes(f.status))) return 'followup';
+  if (lead.status === 'booked' || lead.step === 'done') return 'booked';
+  if (['slot', 'phone'].includes(lead.step) || lead.phone) return 'qualified';
+  return 'new';
+}
+const STEP_ORDER = ['name', 'sector', 'size', 'goal', 'timing', 'phone', 'slot', 'done'];
 const now = () => new Date().toISOString();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -142,7 +152,7 @@ async function processMessage(lead, text, channel) {
     case 'phone': {
       const digits = text.replace(/[^\d+]/g, '');
       if (digits.replace(/\D/g, '').length < 9) { replies.push('الرقم ما وصلني صح، اكتبه بأرقام كاملة مع رمز البلد إن أمكن.'); break; }
-      lead.phone = digits; lead.consent = true; lead.step = 'slot';
+      lead.phone = digits; lead.consent = true; lead.step = 'slot'; if (!lead.stage) lead.stage = 'qualified';
       replies.push('اختر موعد الاستشارة التعريفية المجانية (30 دقيقة):');
       break;
     }
@@ -156,7 +166,7 @@ async function processMessage(lead, text, channel) {
       }
       const booking = { id: id('bk'), leadId: lead.id, slot: chosen.slot, label: chosen.label, status: 'confirmed', createdAt: now() };
       db.bookings.push(booking);
-      lead.step = 'done'; lead.status = 'booked'; lead.bookingId = booking.id;
+      lead.step = 'done'; lead.status = 'booked'; lead.stage = 'booked'; lead.bookingId = booking.id;
       scheduleFollowups(lead);
       replies.push(`تم الحجز: ${chosen.label}.`, `الباقة المقترحة لحالتك: ${packageFor(a)}. السعر يتحدد بعد مراجعة الطلب بالاستشارة، بلا رقم مخترع.`, 'رح توصلك متابعات تأكيد قبل الموعد، وعرضك الجاهز صار بالرابط المرافق.');
       break;
@@ -175,7 +185,7 @@ function getOrCreateLead(leadId, channel, phone) {
   let lead = leadId ? db.leads.find(l => l.id === leadId) : null;
   if (!lead && phone) lead = db.leads.find(l => l.phone === phone);
   if (!lead) {
-    lead = { id: id('lead'), channel, phone: phone || '', consent: channel === 'whatsapp', status: 'new', step: 'name', answers: {}, createdAt: now(), updatedAt: now() };
+    lead = { id: id('lead'), channel, phone: phone || '', consent: channel === 'whatsapp', status: 'new', step: 'name', stage: 'new', answers: {}, createdAt: now(), updatedAt: now() };
     db.leads.push(lead); save();
   }
   return lead;
@@ -288,6 +298,7 @@ const server = http.createServer(async (req, res) => {
       const replies = await processMessage(lead, String(text), 'web');
       return send(res, 200, {
         leadId: lead.id, replies, step: lead.step,
+        progress: { index: Math.max(0, STEP_ORDER.indexOf(lead.step)), total: STEP_ORDER.length - 1 },
         slots: lead.step === 'slot' ? upcomingSlots() : undefined,
         offerUrl: lead.bookingId ? '/offer/' + lead.bookingId : undefined
       });
@@ -348,7 +359,15 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/admin/')) {
       if (!adminOk(req)) return send(res, 401, { error: 'غير مصرح' });
       if (url.pathname === '/api/admin/state')
-        return send(res, 200, { leads: db.leads, messages: db.messages.slice(-200), bookings: db.bookings, followups: db.followups, report: morningReport(), whatsappConfigured: !!(WA.token && WA.phoneId) });
+        return send(res, 200, { leads: db.leads.map(l => ({ ...l, stage: stageOf(l) })), messages: db.messages.slice(-200), bookings: db.bookings, followups: db.followups, report: morningReport(), whatsappConfigured: !!(WA.token && WA.phoneId) });
+      if (url.pathname === '/api/admin/lead/stage' && req.method === 'POST') {
+        const { id: leadId, stage } = JSON.parse((await readBody(req)).toString() || '{}');
+        if (!STAGES.includes(stage)) return send(res, 400, { error: 'مرحلة غير صالحة' });
+        const lead = db.leads.find(x => x.id === leadId);
+        if (!lead) return send(res, 404, { error: 'عميل غير موجود' });
+        lead.stage = stage; lead.updatedAt = now(); save();
+        return send(res, 200, { ok: true, id: lead.id, stage: lead.stage });
+      }
       if (url.pathname === '/api/admin/followups/run' && req.method === 'POST')
         return send(res, 200, { processed: await runFollowups() });
       if (url.pathname === '/api/admin/followup/sent' && req.method === 'POST') {
@@ -367,7 +386,7 @@ const server = http.createServer(async (req, res) => {
           const okConsent = /^(yes|true|1|نعم)$/i.test(consent || '');
           if (!phone || !okConsent) { rejected++; continue; }
           if (db.leads.some(l => l.phone === phone)) { rejected++; continue; }
-          db.leads.push({ id: id('lead'), channel: 'import', phone, consent: true, status: 'old', step: 'name', answers: { name, interest }, createdAt: now(), updatedAt: now() });
+          db.leads.push({ id: id('lead'), channel: 'import', phone, consent: true, status: 'old', step: 'name', stage: 'new', answers: { name, interest }, createdAt: now(), updatedAt: now() });
           added++;
         }
         save();
@@ -380,4 +399,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 if (require.main === module) server.listen(PORT, () => console.log('Manasa sales agent on http://localhost:' + PORT));
-module.exports = { server, _db: () => db, runFollowups, morningReport, channels };
+module.exports = { server, _db: () => db, runFollowups, morningReport, channels, STAGES, stageOf };

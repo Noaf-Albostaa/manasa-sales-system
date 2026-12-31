@@ -3,83 +3,302 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نظام مبيعات Manasa Digital — نواف البوسطة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23E31E24'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Almarai:wght@400;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Almarai,Tahoma,sans-serif;background:#fff;color:#141414}
-header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #E8DADE;position:sticky;top:0;background:#fff;z-index:2}
-header img{width:52px;height:52px;object-fit:cover;border-radius:14px}
-h1{font-family:Cairo,sans-serif;font-size:20px;margin:0}.sub{color:#5C5053;font-size:13px}
+:root{
+  --red:#E31E24;--red-deep:#B51823;--ink:#141414;--muted:#5C5053;--line:#E8DADE;--soft:#FFF0F2;
+  /* منحنيات حركة موحدة بروح Motion/Bézier: خروج سريع ناعم، ونابض خفيف للبطاقات */
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.4,.64,1);
+  --ease-inout:cubic-bezier(.65,0,.35,1);
+  --t-fast:160ms;--t-med:320ms;--t-slow:560ms;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Almarai,Tahoma,sans-serif;background:
+  radial-gradient(560px 300px at 85% -60px,rgba(227,30,36,.08),transparent 65%),
+  radial-gradient(480px 260px at 0% 220px,rgba(227,30,36,.05),transparent 65%),#fff;color:var(--ink)}
+/* هيدر زجاجي خفيف بروح Liquid Glass، بتباين محفوظ */
+header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:5;background:rgba(255,255,255,.82);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+header img{width:52px;height:52px;object-fit:cover;border-radius:14px;box-shadow:0 6px 18px rgba(227,30,36,.18)}
+h1{font-family:Cairo,sans-serif;font-size:20px;margin:0;line-height:1.35}
+.sub{color:var(--muted);font-size:13px;line-height:1.7}
 main{max-width:760px;margin:auto;padding:16px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}button{font-family:inherit;cursor:pointer;border-radius:12px;border:1px solid #E8DADE;background:#fff;padding:10px 14px;font-weight:700}
-button.primary{background:#E31E24;color:#fff;border-color:#E31E24}
-#chat{display:flex;flex-direction:column;gap:8px;min-height:46vh}
-.msg{max-width:86%;padding:10px 13px;border-radius:16px;line-height:1.7;white-space:pre-wrap}
-.me{align-self:flex-start;background:#FFF0F2;border:1px solid #E8DADE}
-.bot{align-self:flex-end;background:#141414;color:#fff}
-.row{display:flex;gap:8px;margin-top:12px}.row input,.row textarea{flex:1;padding:12px;border:1px solid #E8DADE;border-radius:12px;font-family:inherit}
-.slot{display:block;width:100%;text-align:right;margin:6px 0}
-.card{border:1px solid #E8DADE;border-radius:16px;padding:14px;margin:10px 0}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #eee;padding:7px;text-align:right;vertical-align:top}
-.hidden{display:none}.badge{background:#FFF0F2;color:#B51823;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+button{font-family:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#fff;
+  padding:10px 14px;font-weight:700;color:var(--ink);
+  transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),background var(--t-fast),border-color var(--t-fast)}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(20,20,20,.08)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* CTA بحدود/توهج متحرك مقتصد بروح Magic UI */
+button.primary{position:relative;background:linear-gradient(120deg,var(--red),var(--red-deep),var(--red));
+  background-size:220% 100%;color:#fff;border-color:transparent;
+  box-shadow:0 8px 22px rgba(227,30,36,.28);animation:ctaGlow 3.2s var(--ease-inout) infinite}
+button.primary:hover{background-position:90% 0}
+@keyframes ctaGlow{0%,100%{box-shadow:0 8px 22px rgba(227,30,36,.22)}50%{box-shadow:0 8px 30px rgba(227,30,36,.42)}}
+/* شريط تقدم التأهيل */
+.progress-wrap{margin:2px 0 14px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px}
+.progress{height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+#progressBar{height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--red-deep),var(--red));
+  transition:width var(--t-slow) var(--ease-out)}
+#chat{display:flex;flex-direction:column;gap:8px;min-height:44vh}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;line-height:1.7;white-space:pre-wrap;
+  animation:msgIn var(--t-med) var(--ease-spring) both}
+.me{align-self:flex-start;background:var(--soft);border:1px solid var(--line);border-end-start-radius:6px}
+.bot{align-self:flex-end;background:var(--ink);color:#fff;border-end-end-radius:6px}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+/* مؤشر تفكير هادئ بروح Affect UI */
+.thinking{align-self:flex-end;display:inline-flex;gap:5px;align-items:center;background:var(--ink);
+  color:#fff;border-radius:99px;padding:9px 14px;font-size:13px;animation:msgIn var(--t-med) var(--ease-out) both}
+.thinking i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.35;animation:dot 1s var(--ease-inout) infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.row{display:flex;gap:8px;margin-top:12px}
+.row input,.row textarea{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;font-family:inherit;background:rgba(255,255,255,.9)}
+.slot{display:block;width:100%;text-align:right;margin:6px 0;animation:msgIn var(--t-med) var(--ease-out) both;animation-delay:calc(var(--i,0)*55ms)}
+.slot:hover{border-color:var(--red);background:var(--soft)}
+.card{border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;
+  background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);
+  box-shadow:0 10px 28px rgba(20,20,20,.05);animation:cardIn var(--t-slow) var(--ease-out) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card h3{font-family:Cairo,sans-serif;margin:2px 0 10px}
+/* أرقام متدحرجة بروح NumberFlow */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 4px}
+@media(min-width:620px){.stats{grid-template-columns:repeat(5,1fr)}}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center}
+.stat .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.stat-num{font-family:Cairo,sans-serif;font-size:30px;font-weight:900;color:var(--red-deep);
+  display:inline-flex;direction:ltr;line-height:1.15}
+.digit{display:inline-block;height:1.15em;overflow:hidden}
+.digit .reel{display:flex;flex-direction:column;transition:transform 900ms var(--ease-out)}
+.digit .reel span{height:1.15em;line-height:1.15em}
+/* لوحة CRM بالسحب بروح dnd kit */
+.board{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.board-col{flex:0 0 68%;max-width:300px;scroll-snap-align:start;background:rgba(255,240,242,.55);
+  border:1px dashed var(--line);border-radius:16px;padding:10px;min-height:150px;
+  transition:border-color var(--t-fast),background var(--t-fast)}
+@media(min-width:620px){.board-col{flex:1 1 0}}
+.board-col.drop-hot{border-color:var(--red);background:var(--soft)}
+.board-col h4{font-family:Cairo,sans-serif;margin:2px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.board-col .count{background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:12px}
+.lead-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 9px;
+  box-shadow:0 4px 14px rgba(20,20,20,.05);animation:cardIn var(--t-med) var(--ease-out) both}
+.lead-card.dragging{opacity:.92;box-shadow:0 18px 38px rgba(20,20,20,.22);transform:rotate(-1.2deg) scale(1.02);z-index:50}
+.lead-card .name{font-weight:700;line-height:1.6}
+.lead-card .meta{font-size:12px;color:var(--muted);line-height:1.8}
+.drag-handle{cursor:grab;touch-action:none;border:none;background:var(--soft);border-radius:9px;
+  padding:4px 10px;font-size:12px;color:var(--red-deep)}
+.drag-handle:active{cursor:grabbing}
+.stage-select{width:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid #eee;padding:7px;text-align:right;vertical-align:top}
+.hidden{display:none}
+.badge{background:var(--soft);color:var(--red-deep);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+a{color:var(--red-deep);font-weight:700}
+.live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style></head><body>
 <header><img src="/nawaf.jpg" alt="نواف البوسطة"><div><h1>نظام مبيعات Manasa Digital</h1><div class="sub">نواف البوسطة — بيرد، بيأهل، بيحجز، وبيتابع</div></div></header>
 <main>
-<div class="tabs"><button class="primary" onclick="show('client')">محادثة الزبون</button><button onclick="show('admin')">لوحة نواف</button></div>
+<div class="tabs" role="tablist">
+<button id="tabClient" role="tab" aria-selected="true" onclick="show('client')">محادثة الزبون</button>
+<button id="tabAdmin" role="tab" aria-selected="false" onclick="show('admin')">لوحة نواف</button>
+</div>
 
 <section id="client">
-<div id="chat"><div class="msg bot">أهلاً فيك. اكتب اسمك واسم شركتك ونبدأ التأهيل، وبآخرها بتحجز استشارة تعريفية مجانية وبيوصلك عرضك.</div></div>
+<div class="progress-wrap" aria-hidden="false">
+  <div class="progress-head"><span id="progressLabel">خطوة التأهيل 1 من 7</span><span id="progressPct">0%</span></div>
+  <div class="progress" role="progressbar" aria-label="تقدم التأهيل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBox">
+    <div id="progressBar"></div>
+  </div>
+</div>
+<div id="chat" aria-live="polite"><div class="msg bot">أهلاً فيك. اكتب اسمك واسم شركتك ونبدأ التأهيل، وبآخرها بتحجز استشارة تعريفية مجانية وبيوصلك عرضك.</div></div>
 <div id="slots"></div>
-<div class="row"><input id="text" placeholder="اكتب رسالتك…" onkeydown="if(event.key==='Enter')send()"><button class="primary" onclick="send()">إرسال</button></div>
+<div class="row"><input id="text" placeholder="اكتب رسالتك…" aria-label="رسالتك" onkeydown="if(event.key==='Enter')send()"><button class="primary" onclick="send()">إرسال</button></div>
 <p class="sub">هذه محادثة حقيقية مع النظام: كل خطوة تتسجل، والحجز يمنع التعارض، والمتابعات تُجدول فعلياً.</p>
 </section>
 
 <section id="admin" class="hidden">
-<div class="row"><input id="pw" type="password" placeholder="كلمة مرور اللوحة"><button class="primary" onclick="login()">دخول</button></div>
+<div class="row"><input id="pw" type="password" placeholder="كلمة مرور اللوحة" aria-label="كلمة مرور اللوحة"><button class="primary" onclick="login()">دخول</button></div>
 <div id="dash"></div>
 <div class="card"><h3>استيراد زبائن قدامى CSV</h3>
 <p class="sub">الأعمدة: name,phone,interest,consent — ولا يُقبل ولا يُرسل لأي واحد بلا موافقة (yes/نعم).</p>
 <textarea id="csv" rows="4" style="width:100%" placeholder="name,phone,interest,consent"></textarea>
 <button onclick="importCsv()">استيراد</button> <span id="imp"></span></div>
 </section>
+<div class="live" id="live" aria-live="polite"></div>
 </main>
 <script>
 let leadId=localStorage.getItem('leadId')||'';
 const chat=document.getElementById('chat');
-function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;chat.appendChild(d);d.scrollIntoView({behavior:'smooth'});}
-async function send(preset,display){
- const inp=document.getElementById('text');const text=preset||inp.value.trim();if(!text)return;
- add(display||text,'me');inp.value='';
- const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({leadId,text})});
- const j=await r.json();leadId=j.leadId;localStorage.setItem('leadId',leadId);
- (j.replies||[j.error]).forEach(t=>add(t,'bot'));
- const box=document.getElementById('slots');box.innerHTML='';
- (j.slots||[]).forEach((s,i)=>{const b=document.createElement('button');b.className='slot';b.textContent=(i+1)+'. '+s.label;b.onclick=()=>{box.innerHTML='';send(s.slot,s.label);};box.appendChild(b);});
- if(j.offerUrl){const a=document.createElement('a');a.href=j.offerUrl;a.target='_blank';a.textContent='افتح عرضك الجاهز للطباعة / PDF';a.className='msg bot';chat.appendChild(a);}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function add(t,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=t;chat.appendChild(d);
+  d.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest'});return d;}
+function setProgress(p){
+  if(!p)return;
+  const pct=Math.round((p.index/p.total)*100);
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('progressLabel').textContent=p.index>=p.total?'اكتمل التأهيل والحجز':'خطوة التأهيل '+(p.index+1)+' من '+p.total;
+  document.getElementById('progressBox').setAttribute('aria-valuenow',pct);
 }
-function show(id){document.getElementById('client').classList.toggle('hidden',id!=='client');document.getElementById('admin').classList.toggle('hidden',id!=='admin');}
+async function send(preset,display){
+  const inp=document.getElementById('text');const text=preset||inp.value.trim();if(!text)return;
+  add(display||text,'me');inp.value='';
+  const think=document.createElement('div');think.className='thinking';
+  think.innerHTML='النظام بيجهز الرد <i></i><i></i><i></i>';chat.appendChild(think);
+  think.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest'});
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({leadId,text})});
+    const j=await r.json();leadId=j.leadId;localStorage.setItem('leadId',leadId);
+    think.remove();
+    (j.replies||[j.error]).forEach(t=>add(t,'bot'));
+    setProgress(j.progress);
+    const box=document.getElementById('slots');box.innerHTML='';
+    (j.slots||[]).forEach((s,i)=>{const b=document.createElement('button');b.className='slot';
+      b.style.setProperty('--i',i);b.textContent=(i+1)+'. '+s.label;
+      b.onclick=()=>{box.innerHTML='';send(s.slot,s.label);};box.appendChild(b);});
+    if(j.offerUrl){const a=document.createElement('a');a.href=j.offerUrl;a.target='_blank';
+      a.textContent='افتح عرضك الجاهز للطباعة / PDF';a.className='msg bot';chat.appendChild(a);}
+  }catch(e){think.remove();add('تعذر الاتصال بالنظام، جرّب مرة ثانية.','bot');}
+}
+function show(id){
+  document.getElementById('client').classList.toggle('hidden',id!=='client');
+  document.getElementById('admin').classList.toggle('hidden',id!=='admin');
+  document.getElementById('tabClient').setAttribute('aria-selected',id==='client');
+  document.getElementById('tabAdmin').setAttribute('aria-selected',id==='admin');
+}
 async function login(){
- const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
- if(!r.ok){alert('كلمة مرور غير صحيحة');return;}loadDash();
+  const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
+  if(!r.ok){alert('كلمة مرور غير صحيحة');return;}loadDash();
+}
+/* رقم متدحرج: كل خانة شريط أرقام ينزلق لقيمته، والقيمة الحقيقية في aria-label */
+function rollingNumber(value){
+  const digits=String(Math.max(0,Math.round(Number(value)||0)));
+  return '<span class="stat-num" role="img" aria-label="'+digits+'">'+[...digits].map(d=>
+    '<span class="digit" aria-hidden="true"><span class="reel" data-d="'+d+'">'+
+    '0123456789'.split('').map(n=>'<span>'+n+'</span>').join('')+'</span></span>').join('')+'</span>';
+}
+function rollNumbers(root){
+  root.querySelectorAll('.reel').forEach((reel,i)=>{
+    const d=+reel.dataset.d;
+    if(reduced){reel.style.transform='translateY(-'+(d*1.15)+'em)';return;}
+    reel.style.transform='translateY(0)';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      reel.style.transitionDelay=(i*70)+'ms';
+      reel.style.transform='translateY(-'+(d*1.15)+'em)';
+    }));
+  });
+}
+const STAGES=[['new','جديد'],['qualified','مؤهل'],['booked','محجوز'],['followup','متابعة']];
+const stageName=s=>(STAGES.find(x=>x[0]===s)||[])[1]||s;
+function leadCard(l){
+  return '<article class="lead-card" data-id="'+esc(l.id)+'" data-stage="'+esc(l.stage)+'">'+
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start">'+
+    '<div class="name">'+esc(l.answers.name||'—')+'</div>'+
+    '<button type="button" class="drag-handle" aria-label="اسحب بطاقة '+esc(l.answers.name||'العميل')+' لمرحلة ثانية">اسحب</button></div>'+
+    '<div class="meta">'+esc(l.answers.sector||'')+(l.answers.goal?' / '+esc(l.answers.goal):'')+
+    (l.phone?'<br><span dir="ltr">'+esc(l.phone)+'</span>':'')+
+    '<br><span class="badge">'+esc(l.status)+' · '+esc(l.step)+'</span></div>'+
+    '<label class="meta">المرحلة<select class="stage-select" data-id="'+esc(l.id)+'" aria-label="مرحلة '+esc(l.answers.name||'العميل')+'">'+
+    STAGES.map(([v,n])=>'<option value="'+v+'"'+(l.stage===v?' selected':'')+'>'+n+'</option>').join('')+
+    '</select></label></article>';
+}
+async function setStage(id,stage){
+  const r=await fetch('/api/admin/lead/stage',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,stage})});
+  if(!r.ok){alert('تعذر حفظ المرحلة');}
+  document.getElementById('live').textContent='نُقل العميل إلى مرحلة '+stageName(stage)+' وحُفظت خادمياً';
+  loadDash();
+}
+/* سحب بالمؤشر (فأرة/لمس) من المقبض، والقائمة بديل كامل للموبايل ولوحة المفاتيح */
+function wireBoard(root){
+  root.querySelectorAll('.stage-select').forEach(sel=>{
+    sel.addEventListener('change',()=>setStage(sel.dataset.id,sel.value));
+  });
+  root.querySelectorAll('.drag-handle').forEach(handle=>{
+    handle.addEventListener('pointerdown',ev=>{
+      const card=handle.closest('.lead-card');if(!card)return;
+      ev.preventDefault();
+      const rect=card.getBoundingClientRect();
+      const ghost=card.cloneNode(true);
+      ghost.classList.add('dragging');
+      ghost.style.cssText='position:fixed;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;margin:0;pointer-events:none';
+      document.body.appendChild(ghost);
+      card.style.opacity='.35';
+      const dx=ev.clientX-rect.left,dy=ev.clientY-rect.top;
+      let hot=null;
+      const board=card.closest('.board');board.style.scrollSnapType='none';
+      let lastX=ev.clientX;
+      /* تمرير تلقائي للوحة عند حوافها حتى تصل لعمود بعيد على الموبايل */
+      const scroller=setInterval(()=>{
+        const br=board.getBoundingClientRect();
+        if(lastX<br.left+44)board.scrollLeft-=16;
+        else if(lastX>br.right-44)board.scrollLeft+=16;
+      },50);
+      const move=e=>{
+        lastX=e.clientX;
+        ghost.style.left=(e.clientX-dx)+'px';ghost.style.top=(e.clientY-dy)+'px';
+        const col=document.elementFromPoint(e.clientX,e.clientY)?.closest('.board-col');
+        if(col!==hot){hot?.classList.remove('drop-hot');hot=col;hot?.classList.add('drop-hot');}
+      };
+      const up=()=>{
+        clearInterval(scroller);board.style.scrollSnapType='';
+        removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+        ghost.remove();card.style.opacity='';
+        const stage=hot?.dataset.stage;hot?.classList.remove('drop-hot');
+        if(stage&&stage!==card.dataset.stage)setStage(card.dataset.id,stage);
+      };
+      addEventListener('pointermove',move);addEventListener('pointerup',up);
+    });
+  });
 }
 async function loadDash(){
- const j=await (await fetch('/api/admin/state')).json();
- const rep=j.report;
- document.getElementById('dash').innerHTML=
- `<div class="card"><h3>تقرير الصبح — من بياناتك الفعلية</h3>
- <p>عملاء: <b>${rep.totalLeads}</b> | محجوزون: <b>${rep.booked}</b> | جدد أمس: <b>${rep.newLeadsYesterday}</b> | متابعات مستحقة: <b>${rep.followupsDue}</b> | لم يكملوا: <b>${rep.unanswered}</b></p>
- <p>حجوزات اليوم: ${rep.bookingsToday.join('، ')||'لا شيء'}</p><ul>${rep.topTasks.map(t=>'<li>'+t+'</li>').join('')}</ul>
- <p class="sub">واتساب الرسمي: ${j.whatsappConfigured?'مربوط':'غير مربوط بعد — المتابعات جاهزة للإرسال اليدوي'}</p></div>
- <div class="card"><h3>العملاء والحجوزات</h3><table><tr><th>العميل</th><th>القطاع/الهدف</th><th>الحالة</th><th>الهاتف</th></tr>
- ${j.leads.map(l=>`<tr><td>${l.answers.name||'—'}</td><td>${l.answers.sector||''} / ${l.answers.goal||''}</td><td><span class="badge">${l.status} · ${l.step}</span></td><td dir="ltr">${l.phone||''}</td></tr>`).join('')}</table></div>
- <div class="card"><h3>المتابعات المجدولة</h3><table><tr><th>بعد</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr>
- ${j.followups.map(f=>{const l=j.leads.find(x=>x.id===f.leadId);const wa=l&&l.phone?`https://wa.me/${l.phone.replace(/\D/g,'')}?text=${encodeURIComponent(f.text)}`:'#';
- return `<tr><td>${f.days} يوم</td><td>${new Date(f.dueAt).toLocaleString('ar-SY')}</td><td>${f.status}</td>
- <td><a target="_blank" href="${wa}">أرسل واتساب يدوياً</a> · <button onclick="markSent('${f.id}')">تم الإرسال</button></td></tr>`}).join('')}</table></div>
- <div class="card"><h3>آخر المحادثات</h3>${j.messages.slice(-30).map(m=>`<p><b>${m.dir==='in'?'زبون':'النظام'}:</b> ${m.text}</p>`).join('')}</div>`;
+  const j=await (await fetch('/api/admin/state')).json();
+  const rep=j.report;
+  const stat=(v,l)=>'<div class="stat">'+rollingNumber(v)+'<div class="lbl">'+l+'</div></div>';
+  const board=STAGES.map(([stage,name])=>{
+    const cards=j.leads.filter(l=>l.stage===stage);
+    return '<div class="board-col" data-stage="'+stage+'"><h4>'+name+'<span class="count">'+cards.length+'</span></h4>'+
+      (cards.map(leadCard).join('')||'<p class="sub">لا عملاء هنا بعد</p>')+'</div>';
+  }).join('');
+  const dash=document.getElementById('dash');
+  dash.innerHTML=
+  '<div class="card" style="--i:0"><h3>تقرير الصبح — من بياناتك الفعلية</h3>'+
+  '<div class="stats">'+stat(rep.totalLeads,'عملاء')+stat(rep.booked,'محجوزون')+
+  stat(rep.newLeadsYesterday,'جدد أمس')+stat(rep.followupsDue,'متابعات مستحقة')+
+  stat(rep.unanswered,'لم يكملوا')+'</div>'+
+  '<p>حجوزات اليوم: '+esc(rep.bookingsToday.join('، ')||'لا شيء')+'</p><ul>'+
+  rep.topTasks.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
+  '<p class="sub">واتساب الرسمي: '+(j.whatsappConfigured?'مربوط':'غير مربوط بعد — المتابعات جاهزة للإرسال اليدوي')+'</p></div>'+
+  '<div class="card" style="--i:1"><h3>العملاء — اسحب البطاقة بين المراحل</h3>'+
+  '<p class="sub">المرحلة تنظيم يدوي للوحة وتُحفظ خادمياً، ولا تغيّر حالة الحجز الفعلية الظاهرة على البطاقة. على الموبايل استخدم قائمة المرحلة داخل البطاقة.</p>'+
+  '<div class="board">'+board+'</div></div>'+
+  '<div class="card" style="--i:2"><h3>المتابعات المجدولة</h3><table><tr><th>بعد</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr>'+
+  j.followups.map(f=>{const l=j.leads.find(x=>x.id===f.leadId);
+    const wa=l&&l.phone?'https://wa.me/'+l.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(f.text):'#';
+    return '<tr><td>'+f.days+' يوم</td><td>'+new Date(f.dueAt).toLocaleString('ar-SY')+'</td><td>'+esc(f.status)+'</td>'+
+    '<td><a target="_blank" href="'+wa+'">أرسل واتساب يدوياً</a> · <button onclick="markSent(\''+f.id+'\')">تم الإرسال</button></td></tr>';}).join('')+
+  '</table></div>'+
+  '<div class="card" style="--i:3"><h3>آخر المحادثات</h3>'+
+  j.messages.slice(-30).map(m=>'<p><b>'+(m.dir==='in'?'زبون':'النظام')+':</b> '+esc(m.text)+'</p>').join('')+'</div>';
+  rollNumbers(dash);
+  wireBoard(dash);
 }
 async function markSent(id){await fetch('/api/admin/followup/sent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});loadDash();}
 async function importCsv(){
- const r=await fetch('/api/admin/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv:document.getElementById('csv').value})});
- const j=await r.json();document.getElementById('imp').textContent=JSON.stringify(j);loadDash();
+  const r=await fetch('/api/admin/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv:document.getElementById('csv').value})});
+  const j=await r.json();document.getElementById('imp').textContent=JSON.stringify(j);loadDash();
 }
 </script></body></html>
